@@ -91,6 +91,10 @@ app.innerHTML = `
                 <input id="kids-details-input" name="kidsDetails" type="text" placeholder="e.g. Emma (7), Liam (4)" autocomplete="off" maxlength="200" />
               </div>
             </div>
+            <div class="notes-field">
+              <label for="notes-input">Notes <span class="optional">(optional)</span></label>
+              <input id="notes-input" name="notes" type="text" placeholder="e.g. Presents hidden in the hallway closet" autocomplete="off" maxlength="500" />
+            </div>
           </form>
           <p id="geocode-status" class="status" role="status" aria-live="polite"></p>
           <p class="hint">Include as much detail as you can. Addresses are saved only on this device; search requests go to OpenStreetMap Nominatim.</p>
@@ -134,6 +138,7 @@ app.innerHTML = `
           <h2 id="next-heading">Next stop</h2>
           <p id="next-address" class="next-address"></p>
           <p id="next-kids" class="next-kids" hidden></p>
+          <p id="next-notes" class="next-notes" hidden></p>
           <div id="next-actions">
             <div class="button-grid">
               <a id="apple-nav" class="button secondary" target="_blank" rel="noopener">Apple Maps</a>
@@ -162,6 +167,7 @@ const ui = {
   addressInput: element<HTMLInputElement>('#address-input'),
   kidsCountInput: element<HTMLInputElement>('#kids-count-input'),
   kidsDetailsInput: element<HTMLInputElement>('#kids-details-input'),
+  notesInput: element<HTMLInputElement>('#notes-input'),
   addButton: element<HTMLButtonElement>('#add-button'),
   geocodeStatus: element<HTMLParagraphElement>('#geocode-status'),
   stopCount: element<HTMLSpanElement>('#stop-count'),
@@ -178,6 +184,7 @@ const ui = {
   nextHeading: element<HTMLHeadingElement>('#next-heading'),
   nextAddress: element<HTMLParagraphElement>('#next-address'),
   nextKids: element<HTMLParagraphElement>('#next-kids'),
+  nextNotes: element<HTMLParagraphElement>('#next-notes'),
   nextActions: element<HTMLDivElement>('#next-actions'),
   appleNav: element<HTMLAnchorElement>('#apple-nav'),
   googleNav: element<HTMLAnchorElement>('#google-nav'),
@@ -244,9 +251,14 @@ function renderStops(): void {
       const kidsHtml = kids
         ? `<span class="stop-kids">🧒 ${escapeHtml(kids)}</span>`
         : '';
+      const notes = stop.notes?.trim();
+      const notesHtml = notes
+        ? `<span class="stop-notes">🎁 ${escapeHtml(notes)}</span>`
+        : '';
       if (editingStopId === stop.id) {
         const kidsCount = stop.kidsCount ?? '';
         const kidsDetails = escapeHtml(stop.kidsDetails ?? '');
+        const notesValue = escapeHtml(stop.notes ?? '');
         return `
           <li class="stop-item editing">
             <span class="stop-number" aria-hidden="true">${index + 1}</span>
@@ -262,6 +274,10 @@ function renderStops(): void {
                   <label class="sr-only" for="edit-kids-details-${index}">Kids names and ages</label>
                   <input id="edit-kids-details-${index}" name="kidsDetails" type="text" value="${kidsDetails}" placeholder="Names & ages" maxlength="200" ${busy ? 'disabled' : ''} />
                 </div>
+              </div>
+              <div class="notes-field">
+                <label class="sr-only" for="edit-notes-${index}">Notes</label>
+                <input id="edit-notes-${index}" name="notes" type="text" value="${notesValue}" placeholder="Notes (e.g. where presents are hidden)" maxlength="500" ${busy ? 'disabled' : ''} />
               </div>
               <div class="edit-actions">
                 <button class="button small primary" type="submit" ${busy ? 'disabled' : ''}>Save</button>
@@ -279,6 +295,7 @@ function renderStops(): void {
             <strong>${address}</strong>
             <span>${index === 0 ? 'Starting point' : `Stop ${index + 1}`}</span>
             ${kidsHtml}
+            ${notesHtml}
           </div>
           <div class="stop-actions">
             <button class="icon-button" type="button" data-action="up" data-id="${id}" aria-label="Move stop ${index + 1} up" ${index === 0 || busy ? 'disabled' : ''}>↑</button>
@@ -304,6 +321,7 @@ function renderNextStop(): void {
     ui.nextHeading.textContent = 'Next stop';
     ui.nextAddress.textContent = 'Add addresses to see your next destination.';
     ui.nextKids.hidden = true;
+    ui.nextNotes.hidden = true;
     return;
   }
 
@@ -314,6 +332,7 @@ function renderNextStop(): void {
       ? 'Every stop is reached and Santa is back at the start.'
       : 'Every stop has been reached. Great driving!';
     ui.nextKids.hidden = true;
+    ui.nextNotes.hidden = true;
     return;
   }
 
@@ -339,6 +358,14 @@ function renderNextStop(): void {
     ui.nextKids.hidden = true;
   }
 
+  const notes = destination.notes?.trim();
+  if (notes && !returning) {
+    ui.nextNotes.textContent = `🎁 ${notes}`;
+    ui.nextNotes.hidden = false;
+  } else {
+    ui.nextNotes.hidden = true;
+  }
+
   ui.appleNav.href = directionsUrl(destination, origin, 'apple');
   ui.googleNav.href = directionsUrl(destination, origin, 'google');
 }
@@ -352,6 +379,7 @@ function render(): void {
   ui.addressInput.disabled = busy;
   ui.kidsCountInput.disabled = busy;
   ui.kidsDetailsInput.disabled = busy;
+  ui.notesInput.disabled = busy;
   ui.addButton.disabled = busy;
   ui.optimizeButton.disabled = busy || state.stops.length < 3;
   ui.routeButton.disabled = busy || state.stops.length < 2;
@@ -372,6 +400,7 @@ async function addStop(): Promise<void> {
   const kidsCountRaw = ui.kidsCountInput.value.trim();
   const kidsCount = kidsCountRaw ? Number.parseInt(kidsCountRaw, 10) : undefined;
   const kidsDetails = ui.kidsDetailsInput.value.trim() || undefined;
+  const notes = ui.notesInput.value.trim() || undefined;
 
   busy = true;
   render();
@@ -384,12 +413,14 @@ async function addStop(): Promise<void> {
       ...(kidsCount !== undefined && Number.isInteger(kidsCount) && kidsCount > 0
         ? { kidsCount }
         : {}),
-      ...(kidsDetails ? { kidsDetails } : {})
+      ...(kidsDetails ? { kidsDetails } : {}),
+      ...(notes ? { notes } : {})
     });
     invalidateRoute();
     ui.addressInput.value = '';
     ui.kidsCountInput.value = '';
     ui.kidsDetailsInput.value = '';
+    ui.notesInput.value = '';
     persist();
     setStatus(ui.geocodeStatus, 'Stop added.');
   } catch (error) {
@@ -400,7 +431,7 @@ async function addStop(): Promise<void> {
   }
 }
 
-async function saveEdit(id: string, address: string, kidsCount?: number, kidsDetails?: string): Promise<void> {
+async function saveEdit(id: string, address: string, kidsCount?: number, kidsDetails?: string, notes?: string): Promise<void> {
   const index = state.stops.findIndex((stop) => stop.id === id);
   if (index < 0 || !address.trim() || busy) {
     return;
@@ -415,7 +446,8 @@ async function saveEdit(id: string, address: string, kidsCount?: number, kidsDet
       ...state.stops[index],
       ...result,
       ...(kidsCount !== undefined && kidsCount > 0 ? { kidsCount } : { kidsCount: undefined }),
-      ...(kidsDetails ? { kidsDetails } : { kidsDetails: undefined })
+      ...(kidsDetails ? { kidsDetails } : { kidsDetails: undefined }),
+      ...(notes ? { notes } : { notes: undefined })
     };
     editingStopId = null;
     invalidateRoute();
@@ -485,11 +517,17 @@ ui.stopsList.addEventListener('submit', (event) => {
     typeof kidsDetailsRaw === 'string' && kidsDetailsRaw.trim()
       ? kidsDetailsRaw.trim()
       : undefined;
+  const notesRaw = data.get('notes');
+  const notes =
+    typeof notesRaw === 'string' && notesRaw.trim()
+      ? notesRaw.trim()
+      : undefined;
   void saveEdit(
     form.dataset.editForm,
     typeof address === 'string' ? address : '',
     kidsCount !== undefined && Number.isInteger(kidsCount) ? kidsCount : undefined,
-    kidsDetails
+    kidsDetails,
+    notes
   );
 });
 

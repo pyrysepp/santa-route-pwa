@@ -24,6 +24,7 @@ function isStop(value: unknown): value is Stop {
       stop.kidsCount >= 0);
   const kidsDetailsValid =
     stop.kidsDetails === undefined || typeof stop.kidsDetails === 'string';
+  const notesValid = stop.notes === undefined || typeof stop.notes === 'string';
   return (
     typeof stop.id === 'string' &&
     typeof stop.address === 'string' &&
@@ -32,7 +33,8 @@ function isStop(value: unknown): value is Stop {
     typeof stop.lon === 'number' &&
     Number.isFinite(stop.lon) &&
     kidsCountValid &&
-    kidsDetailsValid
+    kidsDetailsValid &&
+    notesValid
   );
 }
 
