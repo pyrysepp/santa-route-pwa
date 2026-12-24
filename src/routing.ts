@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import type { RouteResult, Stop } from './types';
 
 const OSRM_ENDPOINT = 'https://router.project-osrm.org';
@@ -32,7 +33,7 @@ async function requestChunk(
   );
 
   if (!response.ok) {
-    throw new Error('Road routing is unavailable. Check your connection and try again.');
+    throw new Error(t('routingUnavailable'));
   }
 
   const payload = (await response.json()) as OsrmResponse;
@@ -46,7 +47,7 @@ async function requestChunk(
     !Array.isArray(points) ||
     points.length < 2
   ) {
-    throw new Error('A driving route could not be found between these stops.');
+    throw new Error(t('routeNotFound'));
   }
 
   return {
@@ -54,7 +55,7 @@ async function requestChunk(
     duration: route.duration as number,
     path: points.map(([lon, lat]) => {
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-        throw new Error('The routing service returned an invalid route.');
+        throw new Error(t('invalidRoute'));
       }
       return [lat, lon];
     })
@@ -67,10 +68,10 @@ export async function buildRoute(
   fetcher: typeof fetch = globalThis.fetch.bind(globalThis)
 ): Promise<RouteResult> {
   if (stops.length < 2) {
-    throw new Error('Add at least two stops to build a route.');
+    throw new Error(t('addTwoStops'));
   }
   if (stops.some((stop) => !Number.isFinite(stop.lat) || !Number.isFinite(stop.lon))) {
-    throw new Error('One of the stops has invalid coordinates.');
+    throw new Error(t('invalidCoordinates'));
   }
 
   const coordinates = roundTrip ? [...stops, stops[0]] : stops;

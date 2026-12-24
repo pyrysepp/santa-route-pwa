@@ -2,6 +2,8 @@ import 'leaflet/dist/leaflet.css';
 import './style.css';
 import { registerSW } from 'virtual:pwa-register';
 import { NominatimGeocoder } from './geocoding';
+import { getLanguage, initLanguage, languages, setLanguage, t } from './i18n';
+import type { Language } from './i18n';
 import { RouteMap } from './map';
 import { directionsUrl } from './navigation';
 import { optimizeStopOrder } from './route-optimization';
@@ -29,7 +31,7 @@ function escapeHtml(value: string): string {
 }
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+  return error instanceof Error ? error.message : t('somethingWentWrong');
 }
 
 function createId(): string {
@@ -47,13 +49,15 @@ function formatDuration(seconds: number): string {
   const totalMinutes = Math.max(1, Math.round(seconds / 60));
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  return hours > 0 ? `${hours} hr ${minutes} min` : `${minutes} min`;
+  return hours > 0
+    ? `${hours} ${t('hoursShort')} ${minutes} ${t('minutesShort')}`
+    : `${minutes} ${t('minutesShort')}`;
 }
 
 function formatKids(stop: { kidsCount?: number; kidsDetails?: string }): string {
   const parts: string[] = [];
   if (stop.kidsCount !== undefined && stop.kidsCount > 0) {
-    parts.push(`${stop.kidsCount} ${stop.kidsCount === 1 ? 'kid' : 'kids'}`);
+    parts.push(`${stop.kidsCount} ${stop.kidsCount === 1 ? t('kid') : t('kids')}`);
   }
   if (stop.kidsDetails?.trim()) {
     parts.push(stop.kidsDetails.trim());
@@ -61,73 +65,81 @@ function formatKids(stop: { kidsCount?: number; kidsDetails?: string }): string 
   return parts.join(' · ');
 }
 
+initLanguage(localStorage, navigator.language);
+
 const app = element<HTMLDivElement>('#app');
 app.innerHTML = `
   <div class="app-shell">
     <header class="hero">
       <div class="hero-content">
-        <p class="eyebrow">Christmas Eve co-pilot</p>
-        <h1><span aria-hidden="true">🎅</span> Santa Route</h1>
-        <p>Add the addresses, put the stops in order, and keep every delivery moving.</p>
+        <div class="hero-top">
+          <p class="eyebrow" data-i18n="heroEyebrow"></p>
+          <div class="language-switcher">
+            <label class="sr-only" for="language-select" data-i18n="languageLabel"></label>
+            <select id="language-select"></select>
+          </div>
+        </div>
+        <h1><span aria-hidden="true">🎅</span> <span data-i18n="heroTitle"></span></h1>
+        <p data-i18n="heroDescription"></p>
       </div>
     </header>
     <main class="layout">
       <div class="primary-column">
         <section class="card" aria-labelledby="add-heading">
-          <h2 id="add-heading">1. Add addresses</h2>
+          <h2 id="add-heading" data-i18n="addHeading"></h2>
           <form id="add-form">
-            <label for="address-input">Address</label>
+            <label for="address-input" data-i18n="addressLabel"></label>
             <div class="input-row">
-              <input id="address-input" name="address" type="text" placeholder="Street, town, postal code" autocomplete="off" maxlength="500" required />
-              <button id="add-button" class="button primary" type="submit">Add stop</button>
+              <input id="address-input" name="address" type="text" autocomplete="off" maxlength="500" required />
+              <button id="add-button" class="button primary" type="submit" data-i18n="addButton"></button>
             </div>
             <div class="kids-row">
               <div class="kids-count-field">
-                <label for="kids-count-input">Kids <span class="optional">(optional)</span></label>
-                <input id="kids-count-input" name="kidsCount" type="number" min="0" max="20" placeholder="0" />
+                <label for="kids-count-input"><span data-i18n="kidsLabel"></span> <span class="optional" data-i18n="optional"></span></label>
+                <input id="kids-count-input" name="kidsCount" type="number" min="0" max="20" />
               </div>
               <div class="kids-details-field">
-                <label for="kids-details-input">Names &amp; ages <span class="optional">(optional)</span></label>
-                <input id="kids-details-input" name="kidsDetails" type="text" placeholder="e.g. Emma (7), Liam (4)" autocomplete="off" maxlength="200" />
+                <label for="kids-details-input"><span data-i18n="kidsDetailsLabel"></span> <span class="optional" data-i18n="optional"></span></label>
+                <input id="kids-details-input" name="kidsDetails" type="text" autocomplete="off" maxlength="200" />
               </div>
             </div>
             <div class="notes-field">
-              <label for="notes-input">Notes <span class="optional">(optional)</span></label>
-              <input id="notes-input" name="notes" type="text" placeholder="e.g. Presents hidden in the hallway closet" autocomplete="off" maxlength="500" />
+              <label for="notes-input"><span data-i18n="notesLabel"></span> <span class="optional" data-i18n="optional"></span></label>
+              <input id="notes-input" name="notes" type="text" autocomplete="off" maxlength="500" />
             </div>
           </form>
           <p id="geocode-status" class="status" role="status" aria-live="polite"></p>
-          <p class="hint">Include as much detail as you can. Addresses are saved only on this device; search requests go to OpenStreetMap Nominatim.</p>
+          <p class="hint" data-i18n="geocodeHint"></p>
         </section>
         <section class="card" aria-labelledby="stops-heading">
           <div class="section-heading">
-            <h2 id="stops-heading">2. Arrange stops</h2>
+            <h2 id="stops-heading" data-i18n="stopsHeading"></h2>
             <span id="stop-count" class="badge"></span>
           </div>
-          <p class="hint">Stop 1 is the start. Optimization keeps it fixed and estimates the shortest order for the others.</p>
+          <p class="hint" data-i18n="stopsHint"></p>
           <ol id="stops-list" class="stops-list"></ol>
           <div id="empty-stops" class="empty-state">
             <span aria-hidden="true">📍</span>
-            <strong>No stops yet</strong>
-            <p>Add your first address above.</p>
+            <strong data-i18n="emptyStopsTitle"></strong>
+            <p data-i18n="emptyStopsDescription"></p>
           </div>
           <label class="checkbox-row" for="round-trip">
             <input id="round-trip" type="checkbox" />
-            <span>Return to the starting point</span>
+            <span data-i18n="roundTripLabel"></span>
           </label>
           <div class="button-grid">
-            <button id="optimize-button" class="button secondary" type="button">Optimize &amp; build route</button>
-            <button id="route-button" class="button primary" type="button">Build route</button>
+            <button id="optimize-button" class="button secondary" type="button" data-i18n="optimizeButton"></button>
+            <button id="route-button" class="button primary" type="button" data-i18n="routeButton"></button>
           </div>
           <p id="route-status" class="status" role="status" aria-live="polite"></p>
         </section>
         <section id="route-summary" class="card summary" aria-label="Route summary" hidden>
           <div>
-            <span>Driving distance</span>
+            <span data-i18n="drivingDistance"></span>
             <strong id="route-distance"></strong>
           </div>
           <div>
-            <span>Estimated time</span>
+            <span data-i18n="estimatedTime"></span>
             <strong id="route-duration"></strong>
           </div>
         </section>
@@ -135,34 +147,35 @@ app.innerHTML = `
       <div class="secondary-column">
         <section class="card next-card" aria-labelledby="next-heading">
           <p id="progress" class="eyebrow"></p>
-          <h2 id="next-heading">Next stop</h2>
+          <h2 id="next-heading" data-i18n="nextStopHeading"></h2>
           <p id="next-address" class="next-address"></p>
           <p id="next-kids" class="next-kids" hidden></p>
           <p id="next-notes" class="next-notes" hidden></p>
           <div id="next-actions">
             <div class="button-grid">
-              <a id="apple-nav" class="button secondary" target="_blank" rel="noopener">Apple Maps</a>
-              <a id="google-nav" class="button secondary" target="_blank" rel="noopener">Google Maps</a>
+              <a id="apple-nav" class="button secondary" target="_blank" rel="noopener" data-i18n="appleMaps"></a>
+              <a id="google-nav" class="button secondary" target="_blank" rel="noopener" data-i18n="googleMaps"></a>
             </div>
-            <button id="mark-reached" class="button primary full-width" type="button">Mark as reached</button>
+            <button id="mark-reached" class="button primary full-width" type="button" data-i18n="markReached"></button>
           </div>
-          <button id="reset-progress" class="text-button" type="button">Reset progress</button>
+          <button id="reset-progress" class="text-button" type="button" data-i18n="resetProgress"></button>
         </section>
         <section class="card map-card" aria-labelledby="map-heading">
-          <h2 id="map-heading">Route map</h2>
-          <div id="map" role="application" aria-label="Map of stops and driving route"></div>
-          <p class="hint">Map tiles and road routing need internet. Recently viewed tiles may remain available offline.</p>
+          <h2 id="map-heading" data-i18n="mapHeading"></h2>
+          <div id="map" role="application"></div>
+          <p class="hint" data-i18n="mapHint"></p>
         </section>
       </div>
     </main>
     <footer>
       <span id="connection-status"></span>
-      <span>Routing by OSRM · Maps by OpenStreetMap</span>
+      <span data-i18n="routingCredit"></span>
     </footer>
   </div>
 `;
 
 const ui = {
+  languageSelect: element<HTMLSelectElement>('#language-select'),
   addForm: element<HTMLFormElement>('#add-form'),
   addressInput: element<HTMLInputElement>('#address-input'),
   kidsCountInput: element<HTMLInputElement>('#kids-count-input'),
@@ -190,12 +203,13 @@ const ui = {
   googleNav: element<HTMLAnchorElement>('#google-nav'),
   markReached: element<HTMLButtonElement>('#mark-reached'),
   resetProgress: element<HTMLButtonElement>('#reset-progress'),
-  connectionStatus: element<HTMLSpanElement>('#connection-status')
+  connectionStatus: element<HTMLSpanElement>('#connection-status'),
+  map: element<HTMLDivElement>('#map')
 };
 
 const state = loadState(localStorage);
 const geocoder = new NominatimGeocoder();
-const routeMap = new RouteMap(element<HTMLDivElement>('#map'));
+const routeMap = new RouteMap(ui.map);
 let editingStopId: string | null = null;
 let busy = false;
 
@@ -208,7 +222,7 @@ function persist(): void {
   try {
     saveState(state, localStorage);
   } catch {
-    setStatus(ui.routeStatus, 'This browser could not save your latest change.', true);
+    setStatus(ui.routeStatus, t('saveFailed'), true);
   }
 }
 
@@ -239,9 +253,31 @@ function routeComplete(): boolean {
   return state.stops.length === 0 || state.activeStopIndex >= totalDestinations();
 }
 
+function populateLanguageSelect(): void {
+  ui.languageSelect.innerHTML = (Object.entries(languages) as Array<[Language, string]>)
+    .map(([code, label]) => `<option value="${code}">${escapeHtml(label)}</option>`)
+    .join('');
+}
+
+function applyStaticTranslations(): void {
+  document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
+    const key = el.dataset.i18n as Parameters<typeof t>[0];
+    el.textContent = t(key);
+  });
+
+  ui.addressInput.placeholder = t('addressPlaceholder');
+  ui.kidsCountInput.placeholder = t('kidsCountPlaceholder');
+  ui.kidsDetailsInput.placeholder = t('kidsDetailsPlaceholder');
+  ui.notesInput.placeholder = t('notesPlaceholder');
+  ui.map.setAttribute('aria-label', t('mapAriaLabel'));
+  ui.routeSummary.setAttribute('aria-label', t('routeSummaryLabel'));
+  ui.languageSelect.setAttribute('aria-label', t('languageLabel'));
+  ui.languageSelect.value = getLanguage();
+}
+
 function renderStops(): void {
   const count = state.stops.length;
-  ui.stopCount.textContent = `${count} ${count === 1 ? 'stop' : 'stops'}`;
+  ui.stopCount.textContent = t('stopCount', count as never);
   ui.emptyStops.hidden = count > 0;
   ui.stopsList.innerHTML = state.stops
     .map((stop, index) => {
@@ -263,25 +299,25 @@ function renderStops(): void {
           <li class="stop-item editing">
             <span class="stop-number" aria-hidden="true">${index + 1}</span>
             <form class="edit-form" data-edit-form="${id}">
-              <label class="sr-only" for="edit-address-${index}">Edit stop ${index + 1} address</label>
+              <label class="sr-only" for="edit-address-${index}">${t('editStopAddress', (index + 1) as never)}</label>
               <input id="edit-address-${index}" name="address" type="text" value="${address}" maxlength="500" required ${busy ? 'disabled' : ''} />
               <div class="kids-row">
                 <div class="kids-count-field">
-                  <label class="sr-only" for="edit-kids-count-${index}">Number of kids</label>
-                  <input id="edit-kids-count-${index}" name="kidsCount" type="number" min="0" max="20" value="${kidsCount}" placeholder="Kids" ${busy ? 'disabled' : ''} />
+                  <label class="sr-only" for="edit-kids-count-${index}">${t('numberOfKids')}</label>
+                  <input id="edit-kids-count-${index}" name="kidsCount" type="number" min="0" max="20" value="${kidsCount}" placeholder="${t('kidsPlaceholder')}" ${busy ? 'disabled' : ''} />
                 </div>
                 <div class="kids-details-field">
-                  <label class="sr-only" for="edit-kids-details-${index}">Kids names and ages</label>
-                  <input id="edit-kids-details-${index}" name="kidsDetails" type="text" value="${kidsDetails}" placeholder="Names & ages" maxlength="200" ${busy ? 'disabled' : ''} />
+                  <label class="sr-only" for="edit-kids-details-${index}">${t('kidsNamesAndAges')}</label>
+                  <input id="edit-kids-details-${index}" name="kidsDetails" type="text" value="${kidsDetails}" placeholder="${t('namesAndAgesPlaceholder')}" maxlength="200" ${busy ? 'disabled' : ''} />
                 </div>
               </div>
               <div class="notes-field">
-                <label class="sr-only" for="edit-notes-${index}">Notes</label>
-                <input id="edit-notes-${index}" name="notes" type="text" value="${notesValue}" placeholder="Notes (e.g. where presents are hidden)" maxlength="500" ${busy ? 'disabled' : ''} />
+                <label class="sr-only" for="edit-notes-${index}">${t('editNotes')}</label>
+                <input id="edit-notes-${index}" name="notes" type="text" value="${notesValue}" placeholder="${t('editNotesPlaceholder')}" maxlength="500" ${busy ? 'disabled' : ''} />
               </div>
               <div class="edit-actions">
-                <button class="button small primary" type="submit" ${busy ? 'disabled' : ''}>Save</button>
-                <button class="button small secondary" type="button" data-action="cancel" data-id="${id}" ${busy ? 'disabled' : ''}>Cancel</button>
+                <button class="button small primary" type="submit" ${busy ? 'disabled' : ''}>${t('save')}</button>
+                <button class="button small secondary" type="button" data-action="cancel" data-id="${id}" ${busy ? 'disabled' : ''}>${t('cancel')}</button>
               </div>
             </form>
           </li>
@@ -293,15 +329,15 @@ function renderStops(): void {
           <span class="stop-number" aria-hidden="true">${index + 1}</span>
           <div class="stop-copy">
             <strong>${address}</strong>
-            <span>${index === 0 ? 'Starting point' : `Stop ${index + 1}`}</span>
+            <span>${index === 0 ? t('startingPoint') : t('stopLabel', (index + 1) as never)}</span>
             ${kidsHtml}
             ${notesHtml}
           </div>
           <div class="stop-actions">
-            <button class="icon-button" type="button" data-action="up" data-id="${id}" aria-label="Move stop ${index + 1} up" ${index === 0 || busy ? 'disabled' : ''}>↑</button>
-            <button class="icon-button" type="button" data-action="down" data-id="${id}" aria-label="Move stop ${index + 1} down" ${index === count - 1 || busy ? 'disabled' : ''}>↓</button>
-            <button class="button small secondary" type="button" data-action="edit" data-id="${id}" ${busy ? 'disabled' : ''}>Edit</button>
-            <button class="button small danger" type="button" data-action="delete" data-id="${id}" ${busy ? 'disabled' : ''}>Delete</button>
+            <button class="icon-button" type="button" data-action="up" data-id="${id}" aria-label="${t('moveUp', (index + 1) as never)}" ${index === 0 || busy ? 'disabled' : ''}>↑</button>
+            <button class="icon-button" type="button" data-action="down" data-id="${id}" aria-label="${t('moveDown', (index + 1) as never)}" ${index === count - 1 || busy ? 'disabled' : ''}>↓</button>
+            <button class="button small secondary" type="button" data-action="edit" data-id="${id}" ${busy ? 'disabled' : ''}>${t('edit')}</button>
+            <button class="button small danger" type="button" data-action="delete" data-id="${id}" ${busy ? 'disabled' : ''}>${t('delete')}</button>
           </div>
         </li>
       `;
@@ -317,20 +353,20 @@ function renderNextStop(): void {
   ui.resetProgress.disabled = busy || state.activeStopIndex === 0;
 
   if (state.stops.length === 0) {
-    ui.progress.textContent = 'NO STOPS YET';
-    ui.nextHeading.textContent = 'Next stop';
-    ui.nextAddress.textContent = 'Add addresses to see your next destination.';
+    ui.progress.textContent = t('noStopsYet');
+    ui.nextHeading.textContent = t('nextStopHeading');
+    ui.nextAddress.textContent = t('noStopsMessage');
     ui.nextKids.hidden = true;
     ui.nextNotes.hidden = true;
     return;
   }
 
   if (complete) {
-    ui.progress.textContent = `${total} OF ${total} DESTINATIONS REACHED`;
-    ui.nextHeading.textContent = 'Route complete';
+    ui.progress.textContent = t('destinationsReached', total as never);
+    ui.nextHeading.textContent = t('routeComplete');
     ui.nextAddress.textContent = state.roundTrip
-      ? 'Every stop is reached and Santa is back at the start.'
-      : 'Every stop has been reached. Great driving!';
+      ? t('routeCompleteRoundTrip')
+      : t('routeCompleteOneWay');
     ui.nextKids.hidden = true;
     ui.nextNotes.hidden = true;
     return;
@@ -344,8 +380,8 @@ function renderNextStop(): void {
       ? null
       : state.stops[(state.activeStopIndex - 1) % state.stops.length];
 
-  ui.progress.textContent = `DESTINATION ${state.activeStopIndex + 1} OF ${total}`;
-  ui.nextHeading.textContent = returning ? 'Return to start' : 'Next stop';
+  ui.progress.textContent = t('destinationProgress', (state.activeStopIndex + 1) as never, total as never);
+  ui.nextHeading.textContent = returning ? t('returnToStart') : t('nextStopHeading');
   ui.nextAddress.textContent = returning
     ? state.stops[0].address
     : `${destinationIndex + 1}. ${destination.address}`;
@@ -391,6 +427,13 @@ function render(): void {
   routeMap.update(state.stops, route);
 }
 
+function handleLanguageChange(lang: Language): void {
+  setLanguage(lang, localStorage);
+  applyStaticTranslations();
+  render();
+  updateConnectionStatus();
+}
+
 async function addStop(): Promise<void> {
   const address = ui.addressInput.value.trim();
   if (!address || busy) {
@@ -404,7 +447,7 @@ async function addStop(): Promise<void> {
 
   busy = true;
   render();
-  setStatus(ui.geocodeStatus, 'Finding the address…');
+  setStatus(ui.geocodeStatus, t('findingAddress'));
   try {
     const result = await geocoder.geocode(address);
     state.stops.push({
@@ -422,7 +465,7 @@ async function addStop(): Promise<void> {
     ui.kidsDetailsInput.value = '';
     ui.notesInput.value = '';
     persist();
-    setStatus(ui.geocodeStatus, 'Stop added.');
+    setStatus(ui.geocodeStatus, t('stopAdded'));
   } catch (error) {
     setStatus(ui.geocodeStatus, errorMessage(error), true);
   } finally {
@@ -439,7 +482,7 @@ async function saveEdit(id: string, address: string, kidsCount?: number, kidsDet
 
   busy = true;
   render();
-  setStatus(ui.geocodeStatus, 'Updating the address…');
+  setStatus(ui.geocodeStatus, t('updatingAddress'));
   try {
     const result = await geocoder.geocode(address);
     state.stops[index] = {
@@ -452,7 +495,7 @@ async function saveEdit(id: string, address: string, kidsCount?: number, kidsDet
     editingStopId = null;
     invalidateRoute();
     persist();
-    setStatus(ui.geocodeStatus, 'Stop updated.');
+    setStatus(ui.geocodeStatus, t('stopUpdated'));
   } catch (error) {
     setStatus(ui.geocodeStatus, errorMessage(error), true);
   } finally {
@@ -470,7 +513,7 @@ async function calculateRoute(optimize: boolean): Promise<void> {
   render();
   setStatus(
     ui.routeStatus,
-    optimize ? 'Optimizing stop order and building the road route…' : 'Building the road route…'
+    optimize ? t('optimizingRoute') : t('buildingRoute')
   );
   try {
     const orderedStops = optimize
@@ -483,7 +526,7 @@ async function calculateRoute(optimize: boolean): Promise<void> {
     persist();
     setStatus(
       ui.routeStatus,
-      optimize ? 'Optimized route ready. Check it before setting off.' : 'Route ready.'
+      optimize ? t('optimizedRouteReady') : t('routeReady')
     );
   } catch (error) {
     state.route = null;
@@ -493,6 +536,10 @@ async function calculateRoute(optimize: boolean): Promise<void> {
     render();
   }
 }
+
+ui.languageSelect.addEventListener('change', () => {
+  handleLanguageChange(ui.languageSelect.value as Language);
+});
 
 ui.addForm.addEventListener('submit', (event) => {
   event.preventDefault();
@@ -580,7 +627,7 @@ ui.roundTrip.addEventListener('change', () => {
   invalidateRoute();
   persist();
   render();
-  setStatus(ui.routeStatus, 'Build the route again to apply the return trip.');
+  setStatus(ui.routeStatus, t('rebuildRoute'));
 });
 
 ui.optimizeButton.addEventListener('click', () => void calculateRoute(true));
@@ -602,12 +649,15 @@ ui.resetProgress.addEventListener('click', () => {
 
 function updateConnectionStatus(): void {
   ui.connectionStatus.textContent = navigator.onLine
-    ? 'Online services available'
-    : 'Offline · saved stops remain available';
+    ? t('onlineStatus')
+    : t('offlineStatus');
 }
 
 window.addEventListener('online', updateConnectionStatus);
 window.addEventListener('offline', updateConnectionStatus);
+
+populateLanguageSelect();
+applyStaticTranslations();
 updateConnectionStatus();
 render();
 registerSW({ immediate: true });
