@@ -21,7 +21,9 @@ const state: PersistedState = {
       lon: -3,
       kidsCount: 2,
       kidsDetails: 'Emma (7), Liam (4)',
-      notes: 'Presents hidden in the hallway closet'
+      notes: 'Presents hidden in the hallway closet',
+      paymentMethod: 'mobilepay',
+      paymentNote: 'Paid via MobilePay number 12345678'
     },
     { id: 'b', address: 'Address B', lat: 41, lon: -4 }
   ],
@@ -54,6 +56,46 @@ describe('storage', () => {
     const loaded = loadState(storage);
     expect(loaded.stops[0].notes).toBe('Presents hidden in the hallway closet');
     expect(loaded.stops[1].notes).toBeUndefined();
+  });
+
+  it('round-trips stops with payment info', () => {
+    const storage = memoryStorage();
+    saveState(state, storage);
+    const loaded = loadState(storage);
+    expect(loaded.stops[0].paymentMethod).toBe('mobilepay');
+    expect(loaded.stops[0].paymentNote).toBe('Paid via MobilePay number 12345678');
+    expect(loaded.stops[1].paymentMethod).toBeUndefined();
+    expect(loaded.stops[1].paymentNote).toBeUndefined();
+  });
+
+  it('rejects stops with invalid paymentMethod', () => {
+    const storage = memoryStorage();
+    storage.values.set(
+      STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        stops: [{ id: 'a', address: 'A', lat: 40, lon: -3, paymentMethod: 'card' }],
+        activeStopIndex: 0,
+        roundTrip: false,
+        route: null
+      })
+    );
+    expect(loadState(storage).stops).toEqual([]);
+  });
+
+  it('rejects stops with non-string paymentNote', () => {
+    const storage = memoryStorage();
+    storage.values.set(
+      STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        stops: [{ id: 'a', address: 'A', lat: 40, lon: -3, paymentNote: 42 }],
+        activeStopIndex: 0,
+        roundTrip: false,
+        route: null
+      })
+    );
+    expect(loadState(storage).stops).toEqual([]);
   });
 
   it('rejects stops with non-string notes', () => {
