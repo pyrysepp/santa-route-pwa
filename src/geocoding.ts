@@ -1,3 +1,5 @@
+import { t } from './i18n';
+
 export interface GeocodedAddress {
   address: string;
   lat: number;
@@ -22,7 +24,7 @@ export class NominatimGeocoder {
   geocode(address: string): Promise<GeocodedAddress> {
     const query = address.trim();
     if (!query) {
-      return Promise.reject(new Error('Enter an address first.'));
+      return Promise.reject(new Error(t('enterAddressFirst')));
     }
 
     const result = this.queue.then(() => this.request(query));
@@ -52,19 +54,19 @@ export class NominatimGeocoder {
     );
 
     if (!response.ok) {
-      throw new Error('Address search is unavailable. Check your connection and try again.');
+      throw new Error(t('addressSearchUnavailable'));
     }
 
     const results = (await response.json()) as NominatimResult[];
     if (!Array.isArray(results) || results.length === 0) {
-      throw new Error('No matching address was found. Try adding a town or postal code.');
+      throw new Error(t('noMatchingAddress'));
     }
 
     const match = results[0];
     const lat = Number(match.lat);
     const lon = Number(match.lon);
     if (!match.display_name || !Number.isFinite(lat) || !Number.isFinite(lon)) {
-      throw new Error('The address service returned an invalid result. Please try again.');
+      throw new Error(t('invalidAddressResult'));
     }
 
     return { address: match.display_name, lat, lon };

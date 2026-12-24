@@ -68,6 +68,36 @@ footer {
   margin: 0 auto;
 }
 
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.language-switcher select {
+  min-height: 40px;
+  padding: 8px 12px;
+  color: #ffffff;
+  background: rgb(255 255 255 / 15%);
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 9px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.language-switcher select:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+.language-switcher select option {
+  color: var(--ink);
+  background: var(--paper);
+}
+
 .hero h1 {
   margin: 4px 0 8px;
   font-size: clamp(2rem, 8vw, 3.4rem);
