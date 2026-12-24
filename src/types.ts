@@ -1,3 +1,5 @@
+export type PaymentMethod = 'cash' | 'mobilepay' | 'other';
+
 export interface Stop {
   id: string;
   address: string;
@@ -6,6 +8,8 @@ export interface Stop {
   kidsCount?: number;
   kidsDetails?: string;
   notes?: string;
+  paymentMethod?: PaymentMethod;
+  paymentNote?: string;
 }
 
 export interface RouteResult {

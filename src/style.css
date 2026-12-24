@@ -27,7 +27,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
@@ -38,7 +39,8 @@ a {
 
 button:focus-visible,
 a:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible {
   outline: 3px solid #f59e0b;
   outline-offset: 2px;
 }
@@ -150,7 +152,8 @@ label:not(.checkbox-row) {
 }
 
 input[type="text"],
-input[type="number"] {
+input[type="number"],
+select {
   width: 100%;
   min-height: 48px;
   padding: 11px 13px;
@@ -161,7 +164,8 @@ input[type="number"] {
 }
 
 input[type="text"]:focus,
-input[type="number"]:focus {
+input[type="number"]:focus,
+select:focus {
   background: #ffffff;
   border-color: var(--red);
 }
@@ -198,6 +202,12 @@ input[type="number"]:focus {
   font-weight: 600;
 }
 
+.stop-payment {
+  color: #1e40af !important;
+  font-size: 0.78rem !important;
+  font-weight: 600;
+}
+
 .next-kids {
   margin: 8px 0 0;
   padding: 8px 12px;
@@ -218,6 +228,44 @@ input[type="number"]:focus {
   font-size: 0.92rem;
   font-weight: 650;
   line-height: 1.4;
+}
+
+.payment-section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.payment-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.payment-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.payment-button {
+  padding: 8px 6px;
+}
+
+.payment-button[aria-pressed="true"] {
+  color: #ffffff;
+  background: var(--green);
+  border-color: var(--green);
+}
+
+#payment-note {
+  margin-top: 10px;
+}
+
+.payment-field {
+  display: grid;
+  gap: 10px;
 }
 
 .button {

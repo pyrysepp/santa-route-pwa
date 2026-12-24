@@ -25,6 +25,13 @@ function isStop(value: unknown): value is Stop {
   const kidsDetailsValid =
     stop.kidsDetails === undefined || typeof stop.kidsDetails === 'string';
   const notesValid = stop.notes === undefined || typeof stop.notes === 'string';
+  const paymentMethodValid =
+    stop.paymentMethod === undefined ||
+    stop.paymentMethod === 'cash' ||
+    stop.paymentMethod === 'mobilepay' ||
+    stop.paymentMethod === 'other';
+  const paymentNoteValid =
+    stop.paymentNote === undefined || typeof stop.paymentNote === 'string';
   return (
     typeof stop.id === 'string' &&
     typeof stop.address === 'string' &&
@@ -34,7 +41,9 @@ function isStop(value: unknown): value is Stop {
     Number.isFinite(stop.lon) &&
     kidsCountValid &&
     kidsDetailsValid &&
-    notesValid
+    notesValid &&
+    paymentMethodValid &&
+    paymentNoteValid
   );
 }
 
