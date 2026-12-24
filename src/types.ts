@@ -15,6 +15,23 @@ export interface RouteResult {
   path: Array<[number, number]>;
 }
 
+export interface RouteStep {
+  maneuverType: string;
+  maneuverModifier: string | null;
+  name: string;
+  distanceMeters: number;
+  durationSeconds: number;
+  location: [number, number];
+  path: Array<[number, number]>;
+}
+
+export interface RouteLeg {
+  distanceMeters: number;
+  durationSeconds: number;
+  path: Array<[number, number]>;
+  steps: RouteStep[];
+}
+
 export interface PersistedState {
   version: 1;
   stops: Stop[];

@@ -2,8 +2,10 @@ import 'leaflet/dist/leaflet.css';
 import './style.css';
 import { registerSW } from 'virtual:pwa-register';
 import { NominatimGeocoder } from './geocoding';
+import { formatDistance, formatDuration } from './format';
 import { RouteMap } from './map';
 import { directionsUrl } from './navigation';
+import { NavigationView, type NavigationDestination } from './navigation-view';
 import { optimizeStopOrder } from './route-optimization';
 import { buildRoute } from './routing';
 import { loadState, saveState } from './storage';
@@ -37,17 +39,6 @@ function createId(): string {
     return crypto.randomUUID();
   }
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
-function formatDistance(meters: number): string {
-  return `${(meters / 1000).toFixed(1)} km · ${(meters / 1609.344).toFixed(1)} mi`;
-}
-
-function formatDuration(seconds: number): string {
-  const totalMinutes = Math.max(1, Math.round(seconds / 60));
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  return hours > 0 ? `${hours} hr ${minutes} min` : `${minutes} min`;
 }
 
 function formatKids(stop: { kidsCount?: number; kidsDetails?: string }): string {
@@ -135,11 +126,12 @@ app.innerHTML = `
           <p id="next-address" class="next-address"></p>
           <p id="next-kids" class="next-kids" hidden></p>
           <div id="next-actions">
+            <button id="start-navigation" class="button primary full-width" type="button">▶ Start navigation</button>
             <div class="button-grid">
               <a id="apple-nav" class="button secondary" target="_blank" rel="noopener">Apple Maps</a>
               <a id="google-nav" class="button secondary" target="_blank" rel="noopener">Google Maps</a>
             </div>
-            <button id="mark-reached" class="button primary full-width" type="button">Mark as reached</button>
+            <button id="mark-reached" class="button secondary full-width" type="button">Mark as reached</button>
           </div>
           <button id="reset-progress" class="text-button" type="button">Reset progress</button>
         </section>
@@ -181,6 +173,7 @@ const ui = {
   nextActions: element<HTMLDivElement>('#next-actions'),
   appleNav: element<HTMLAnchorElement>('#apple-nav'),
   googleNav: element<HTMLAnchorElement>('#google-nav'),
+  startNavigation: element<HTMLButtonElement>('#start-navigation'),
   markReached: element<HTMLButtonElement>('#mark-reached'),
   resetProgress: element<HTMLButtonElement>('#reset-progress'),
   connectionStatus: element<HTMLSpanElement>('#connection-status')
@@ -189,6 +182,17 @@ const ui = {
 const state = loadState(localStorage);
 const geocoder = new NominatimGeocoder();
 const routeMap = new RouteMap(element<HTMLDivElement>('#map'));
+const navigationView = new NavigationView({
+  getDestination: () => currentNavigationDestination(),
+  onStopReached: () => {
+    if (!routeComplete()) {
+      state.activeStopIndex += 1;
+      persist();
+      render();
+    }
+  },
+  onExit: () => render()
+});
 let editingStopId: string | null = null;
 let busy = false;
 
@@ -230,6 +234,19 @@ function totalDestinations(): number {
 
 function routeComplete(): boolean {
   return state.stops.length === 0 || state.activeStopIndex >= totalDestinations();
+}
+
+function currentNavigationDestination(): NavigationDestination | null {
+  if (routeComplete()) {
+    return null;
+  }
+  const returning = state.roundTrip && state.activeStopIndex === state.stops.length;
+  const destinationIndex = state.activeStopIndex % state.stops.length;
+  const stop = state.stops[destinationIndex];
+  const label = returning
+    ? `Return to start · ${stop.address}`
+    : `${destinationIndex + 1}. ${stop.address}`;
+  return { stop, label };
 }
 
 function renderStops(): void {
@@ -297,6 +314,7 @@ function renderNextStop(): void {
   const total = totalDestinations();
   ui.nextActions.hidden = complete;
   ui.markReached.disabled = busy || complete;
+  ui.startNavigation.disabled = busy || complete;
   ui.resetProgress.disabled = busy || state.activeStopIndex === 0;
 
   if (state.stops.length === 0) {
@@ -547,6 +565,13 @@ ui.roundTrip.addEventListener('change', () => {
 
 ui.optimizeButton.addEventListener('click', () => void calculateRoute(true));
 ui.routeButton.addEventListener('click', () => void calculateRoute(false));
+
+ui.startNavigation.addEventListener('click', () => {
+  if (busy || routeComplete()) {
+    return;
+  }
+  void navigationView.start();
+});
 
 ui.markReached.addEventListener('click', () => {
   if (!busy && !routeComplete()) {
