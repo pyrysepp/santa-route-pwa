@@ -3,6 +3,8 @@ export interface Stop {
   address: string;
   lat: number;
   lon: number;
+  kidsCount?: number;
+  kidsDetails?: string;
 }
 
 export interface RouteResult {

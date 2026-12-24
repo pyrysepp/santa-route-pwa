@@ -149,7 +149,8 @@ label:not(.checkbox-row) {
   gap: 10px;
 }
 
-input[type="text"] {
+input[type="text"],
+input[type="number"] {
   width: 100%;
   min-height: 48px;
   padding: 11px 13px;
@@ -159,9 +160,43 @@ input[type="text"] {
   border-radius: 11px;
 }
 
-input[type="text"]:focus {
+input[type="text"]:focus,
+input[type="number"]:focus {
   background: #ffffff;
   border-color: var(--red);
+}
+
+.kids-row {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.kids-count-field input[type="number"] {
+  max-width: 120px;
+}
+
+.optional {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.8rem;
+}
+
+.stop-kids {
+  color: var(--green) !important;
+  font-size: 0.78rem !important;
+  font-weight: 600;
+}
+
+.next-kids {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  color: var(--green);
+  background: #dcfce7;
+  border-radius: 9px;
+  font-size: 0.92rem;
+  font-weight: 650;
+  line-height: 1.4;
 }
 
 .button {
@@ -480,6 +515,10 @@ footer {
 @media (min-width: 560px) {
   .input-row {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .kids-row {
+    grid-template-columns: 120px minmax(0, 1fr);
   }
 
   .button-grid {

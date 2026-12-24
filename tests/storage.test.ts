@@ -13,7 +13,17 @@ function memoryStorage(): Pick<Storage, 'getItem' | 'setItem'> & { values: Map<s
 
 const state: PersistedState = {
   version: 1,
-  stops: [{ id: 'a', address: 'Address A', lat: 40, lon: -3 }],
+  stops: [
+    {
+      id: 'a',
+      address: 'Address A',
+      lat: 40,
+      lon: -3,
+      kidsCount: 2,
+      kidsDetails: 'Emma (7), Liam (4)'
+    },
+    { id: 'b', address: 'Address B', lat: 41, lon: -4 }
+  ],
   activeStopIndex: 0,
   roundTrip: false,
   route: null
@@ -25,6 +35,46 @@ describe('storage', () => {
     saveState(state, storage);
     expect(storage.values.has(STORAGE_KEY)).toBe(true);
     expect(loadState(storage)).toEqual(state);
+  });
+
+  it('round-trips stops with kids info', () => {
+    const storage = memoryStorage();
+    saveState(state, storage);
+    const loaded = loadState(storage);
+    expect(loaded.stops[0].kidsCount).toBe(2);
+    expect(loaded.stops[0].kidsDetails).toBe('Emma (7), Liam (4)');
+    expect(loaded.stops[1].kidsCount).toBeUndefined();
+    expect(loaded.stops[1].kidsDetails).toBeUndefined();
+  });
+
+  it('rejects stops with invalid kidsCount', () => {
+    const storage = memoryStorage();
+    storage.values.set(
+      STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        stops: [{ id: 'a', address: 'A', lat: 40, lon: -3, kidsCount: -1 }],
+        activeStopIndex: 0,
+        roundTrip: false,
+        route: null
+      })
+    );
+    expect(loadState(storage).stops).toEqual([]);
+  });
+
+  it('rejects stops with non-integer kidsCount', () => {
+    const storage = memoryStorage();
+    storage.values.set(
+      STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        stops: [{ id: 'a', address: 'A', lat: 40, lon: -3, kidsCount: 2.5 }],
+        activeStopIndex: 0,
+        roundTrip: false,
+        route: null
+      })
+    );
+    expect(loadState(storage).stops).toEqual([]);
   });
 
   it('returns an empty state for invalid JSON', () => {
