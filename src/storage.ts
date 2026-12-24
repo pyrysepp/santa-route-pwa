@@ -17,13 +17,22 @@ function isStop(value: unknown): value is Stop {
     return false;
   }
   const stop = value as Record<string, unknown>;
+  const kidsCountValid =
+    stop.kidsCount === undefined ||
+    (typeof stop.kidsCount === 'number' &&
+      Number.isInteger(stop.kidsCount) &&
+      stop.kidsCount >= 0);
+  const kidsDetailsValid =
+    stop.kidsDetails === undefined || typeof stop.kidsDetails === 'string';
   return (
     typeof stop.id === 'string' &&
     typeof stop.address === 'string' &&
     typeof stop.lat === 'number' &&
     Number.isFinite(stop.lat) &&
     typeof stop.lon === 'number' &&
-    Number.isFinite(stop.lon)
+    Number.isFinite(stop.lon) &&
+    kidsCountValid &&
+    kidsDetailsValid
   );
 }
 
