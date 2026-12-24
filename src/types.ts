@@ -1,0 +1,22 @@
+export interface Stop {
+  id: string;
+  address: string;
+  lat: number;
+  lon: number;
+}
+
+export interface RouteResult {
+  stopIds: string[];
+  roundTrip: boolean;
+  distanceMeters: number;
+  durationSeconds: number;
+  path: Array<[number, number]>;
+}
+
+export interface PersistedState {
+  version: 1;
+  stops: Stop[];
+  activeStopIndex: number;
+  roundTrip: boolean;
+  route: RouteResult | null;
+}
