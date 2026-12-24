@@ -15,7 +15,7 @@ export class NominatimGeocoder {
   private queue: Promise<void> = Promise.resolve();
 
   constructor(
-    private readonly fetcher: typeof fetch = fetch,
+    private readonly fetcher: typeof fetch = globalThis.fetch.bind(globalThis),
     private readonly minimumIntervalMs = 1100
   ) {}
 

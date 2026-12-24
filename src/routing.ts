@@ -64,7 +64,7 @@ async function requestChunk(
 export async function buildRoute(
   stops: Stop[],
   roundTrip: boolean,
-  fetcher: typeof fetch = fetch
+  fetcher: typeof fetch = globalThis.fetch.bind(globalThis)
 ): Promise<RouteResult> {
   if (stops.length < 2) {
     throw new Error('Add at least two stops to build a route.');

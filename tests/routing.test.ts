@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildRoute } from '../src/routing';
 import type { Stop } from '../src/types';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 function stop(index: number): Stop {
   return {
@@ -53,6 +57,24 @@ describe('buildRoute', () => {
     expect(requests[0].split('/driving/')[1].split('?')[0].split(';')).toHaveLength(3);
     expect(route.path[0]).toEqual(route.path[route.path.length - 1]);
     expect(route.roundTrip).toBe(true);
+  });
+
+  it('calls the default fetch with globalThis as its receiver', async () => {
+    let calls = 0;
+    vi.stubGlobal(
+      'fetch',
+      async function (this: unknown, input: RequestInfo | URL): Promise<Response> {
+        calls += 1;
+        if (this !== globalThis) {
+          throw new Error('Can only call Window.fetch on instances of Window');
+        }
+        return routingFetcher([])(input);
+      }
+    );
+
+    const route = await buildRoute([stop(0), stop(1)], false);
+    expect(calls).toBe(1);
+    expect(route.path).toHaveLength(2);
   });
 
   it('requires at least two stops', async () => {
