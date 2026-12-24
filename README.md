@@ -6,6 +6,7 @@ A mobile-first, installable route planner for a driver and Santa. Add addresses 
 
 - Add, edit, delete, and manually reorder addresses; no addresses are hardcoded.
 - Attach optional kid profiles to each stop — number of children and names/ages — shown in the stop list and the next-stop card.
+- Add optional notes to each stop, e.g. where presents are hidden, shown in the stop list and the next-stop card.
 - Save stops, route progress, and the latest route in local browser storage.
 - Estimate a better stop order with nearest-neighbor and 2-opt optimization using straight-line distances.
 - Build a road route with OSRM, including batched requests for long stop lists and an optional return to the start.

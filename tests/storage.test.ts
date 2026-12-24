@@ -20,7 +20,8 @@ const state: PersistedState = {
       lat: 40,
       lon: -3,
       kidsCount: 2,
-      kidsDetails: 'Emma (7), Liam (4)'
+      kidsDetails: 'Emma (7), Liam (4)',
+      notes: 'Presents hidden in the hallway closet'
     },
     { id: 'b', address: 'Address B', lat: 41, lon: -4 }
   ],
@@ -45,6 +46,29 @@ describe('storage', () => {
     expect(loaded.stops[0].kidsDetails).toBe('Emma (7), Liam (4)');
     expect(loaded.stops[1].kidsCount).toBeUndefined();
     expect(loaded.stops[1].kidsDetails).toBeUndefined();
+  });
+
+  it('round-trips stops with notes', () => {
+    const storage = memoryStorage();
+    saveState(state, storage);
+    const loaded = loadState(storage);
+    expect(loaded.stops[0].notes).toBe('Presents hidden in the hallway closet');
+    expect(loaded.stops[1].notes).toBeUndefined();
+  });
+
+  it('rejects stops with non-string notes', () => {
+    const storage = memoryStorage();
+    storage.values.set(
+      STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        stops: [{ id: 'a', address: 'A', lat: 40, lon: -3, notes: 42 }],
+        activeStopIndex: 0,
+        roundTrip: false,
+        route: null
+      })
+    );
+    expect(loadState(storage).stops).toEqual([]);
   });
 
   it('rejects stops with invalid kidsCount', () => {

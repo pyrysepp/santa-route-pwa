@@ -5,6 +5,7 @@ export interface Stop {
   lon: number;
   kidsCount?: number;
   kidsDetails?: string;
+  notes?: string;
 }
 
 export interface RouteResult {
