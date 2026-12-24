@@ -19,7 +19,7 @@ Run the tests and build before opening a pull request.
 
 - Keep changes focused and follow the existing style.
 - Add or update tests for behavior changes.
-- The app should work in Safari on iPhone, including from the home screen.
+- The app should work in Safari on iPhone.
 - Check saved data and offline behavior when changing storage or PWA setup.
 - Do not commit generated files or real personal data, including names, ages, addresses, or present locations. Use fictional test data.
 - Work on a task branch and open a pull request. Do not merge or deploy without explicit approval.
