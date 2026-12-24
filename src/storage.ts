@@ -32,6 +32,8 @@ function isStop(value: unknown): value is Stop {
     stop.paymentMethod === 'other';
   const paymentNoteValid =
     stop.paymentNote === undefined || typeof stop.paymentNote === 'string';
+  const paymentDoneValid =
+    stop.paymentDone === undefined || typeof stop.paymentDone === 'boolean';
   return (
     typeof stop.id === 'string' &&
     typeof stop.address === 'string' &&
@@ -43,7 +45,8 @@ function isStop(value: unknown): value is Stop {
     kidsDetailsValid &&
     notesValid &&
     paymentMethodValid &&
-    paymentNoteValid
+    paymentNoteValid &&
+    paymentDoneValid
   );
 }
 

@@ -161,6 +161,10 @@ app.innerHTML = `
               <button class="button small secondary payment-button" type="button" data-payment="mobilepay" aria-pressed="false">📱 MobilePay</button>
               <button class="button small secondary payment-button" type="button" data-payment="other" aria-pressed="false">🧾 Other</button>
             </div>
+            <label class="checkbox-row" for="payment-done">
+              <input id="payment-done" type="checkbox" />
+              <span>Payment done</span>
+            </label>
             <input id="payment-note" type="text" placeholder="What did they pay with? e.g. bank transfer" autocomplete="off" maxlength="200" aria-label="Payment note" hidden />
             <p class="hint">Tap how the family paid at this stop. Tap again to clear.</p>
             <p id="payment-status" class="status" role="status" aria-live="polite"></p>
@@ -216,6 +220,7 @@ const ui = {
     document.querySelectorAll<HTMLButtonElement>('button[data-payment]')
   ),
   paymentNote: element<HTMLInputElement>('#payment-note'),
+  paymentDone: element<HTMLInputElement>('#payment-done'),
   paymentStatus: element<HTMLParagraphElement>('#payment-status'),
   nextActions: element<HTMLDivElement>('#next-actions'),
   appleNav: element<HTMLAnchorElement>('#apple-nav'),
@@ -303,6 +308,8 @@ function renderPaymentSection(): void {
   if (noteVisible && ui.paymentNote.value !== noteValue) {
     ui.paymentNote.value = noteValue;
   }
+  ui.paymentDone.checked = destination.paymentDone === true;
+  ui.paymentDone.disabled = busy;
 }
 
 function renderStops(): void {
@@ -325,6 +332,12 @@ function renderStops(): void {
       const paymentHtml = payment
         ? `<span class="stop-payment">${escapeHtml(payment)}</span>`
         : '';
+      const paymentDoneHtml =
+        stop.paymentDone === undefined
+          ? ''
+          : stop.paymentDone
+            ? '<span class="stop-paid">✅ Paid</span>'
+            : '<span class="stop-unpaid">⏳ Not paid</span>';
       if (editingStopId === stop.id) {
         const kidsCount = stop.kidsCount ?? '';
         const kidsDetails = escapeHtml(stop.kidsDetails ?? '');
@@ -360,6 +373,12 @@ function renderStops(): void {
                   ${paymentOption('mobilepay', '📱 MobilePay')}
                   ${paymentOption('other', '🧾 Other')}
                 </select>
+                <label class="sr-only" for="edit-payment-done-${index}">Payment done</label>
+                <select id="edit-payment-done-${index}" name="paymentDone" ${busy ? 'disabled' : ''}>
+                  <option value="">Payment status not recorded</option>
+                  <option value="yes" ${stop.paymentDone === true ? 'selected' : ''}>✅ Paid</option>
+                  <option value="no" ${stop.paymentDone === false ? 'selected' : ''}>⏳ Not paid</option>
+                </select>
                 <label class="sr-only" for="edit-payment-note-${index}">Payment note</label>
                 <input id="edit-payment-note-${index}" name="paymentNote" type="text" value="${paymentNoteValue}" placeholder="Payment note (optional)" maxlength="200" ${busy ? 'disabled' : ''} />
               </div>
@@ -380,6 +399,7 @@ function renderStops(): void {
             <span>${index === 0 ? 'Starting point' : `Stop ${index + 1}`}</span>
             ${kidsHtml}
             ${notesHtml}
+            ${paymentDoneHtml}
             ${paymentHtml}
           </div>
           <div class="stop-actions">
@@ -524,7 +544,8 @@ async function saveEdit(
   kidsDetails?: string,
   notes?: string,
   paymentMethod?: PaymentMethod,
-  paymentNote?: string
+  paymentNote?: string,
+  paymentDone?: boolean
 ): Promise<void> {
   const index = state.stops.findIndex((stop) => stop.id === id);
   if (index < 0 || !address.trim() || busy) {
@@ -543,7 +564,8 @@ async function saveEdit(
       ...(kidsDetails ? { kidsDetails } : { kidsDetails: undefined }),
       ...(notes ? { notes } : { notes: undefined }),
       ...(paymentMethod ? { paymentMethod } : { paymentMethod: undefined }),
-      ...(paymentNote ? { paymentNote } : { paymentNote: undefined })
+      ...(paymentNote ? { paymentNote } : { paymentNote: undefined }),
+      ...(paymentDone !== undefined ? { paymentDone } : { paymentDone: undefined })
     };
     editingStopId = null;
     invalidateRoute();
@@ -630,6 +652,9 @@ ui.stopsList.addEventListener('submit', (event) => {
     typeof paymentNoteRaw === 'string' && paymentNoteRaw.trim()
       ? paymentNoteRaw.trim()
       : undefined;
+  const paymentDoneRaw = data.get('paymentDone');
+  const paymentDone =
+    paymentDoneRaw === 'yes' ? true : paymentDoneRaw === 'no' ? false : undefined;
   void saveEdit(
     form.dataset.editForm,
     typeof address === 'string' ? address : '',
@@ -637,7 +662,8 @@ ui.stopsList.addEventListener('submit', (event) => {
     kidsDetails,
     notes,
     paymentMethod,
-    paymentNote
+    paymentNote,
+    paymentDone
   );
 });
 
@@ -744,6 +770,21 @@ ui.paymentNote.addEventListener('change', () => {
   persist();
   render();
   setStatus(ui.paymentStatus, 'Payment note saved.');
+});
+
+ui.paymentDone.addEventListener('change', () => {
+  const index = currentDestinationIndex();
+  if (index === null || busy) {
+    return;
+  }
+  const stop = state.stops[index];
+  stop.paymentDone = ui.paymentDone.checked;
+  persist();
+  render();
+  setStatus(
+    ui.paymentStatus,
+    ui.paymentDone.checked ? 'Payment marked as done.' : 'Payment marked as not done.'
+  );
 });
 
 function updateConnectionStatus(): void {

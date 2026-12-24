@@ -10,6 +10,7 @@ export interface Stop {
   notes?: string;
   paymentMethod?: PaymentMethod;
   paymentNote?: string;
+  paymentDone?: boolean;
 }
 
 export interface RouteResult {

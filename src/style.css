@@ -208,6 +208,18 @@ select:focus {
   font-weight: 600;
 }
 
+.stop-paid {
+  color: var(--green) !important;
+  font-size: 0.78rem !important;
+  font-weight: 600;
+}
+
+.stop-unpaid {
+  color: var(--red) !important;
+  font-size: 0.78rem !important;
+  font-weight: 600;
+}
+
 .next-kids {
   margin: 8px 0 0;
   padding: 8px 12px;
